@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Predicciones de fútbol</title>
+<style>
+  :root {
+    --verde: #1B4332;
+    --verde-claro: #2D6A4F;
+    --crema: #F8F7F2;
+    --ambar: #E8A33D;
+    --texto: #1E1E1C;
+    --texto-suave: #6B6B66;
+    --borde: #E4E2D8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--crema);
+    color: var(--texto);
+  }
+  header {
+    background: var(--verde);
+    color: white;
+    padding: 28px 20px;
+  }
+  header h1 {
+    margin: 0 0 4px;
+    font-size: 22px;
+    font-weight: 600;
+  }
+  header p {
+    margin: 0;
+    font-size: 14px;
+    color: #CFE3D7;
+  }
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  .liga-titulo {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--texto-suave);
+    margin: 28px 0 10px;
+  }
+  .liga-titulo:first-of-type { margin-top: 0; }
+  .partido {
+    background: white;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+  }
+  .partido-cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 12px;
+  }
+  .equipos {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .hora {
+    font-size: 12px;
+    color: var(--texto-suave);
+    white-space: nowrap;
+  }
+  .barra-probabilidad {
+    display: flex;
+    height: 6px;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .barra-local { background: var(--verde-claro); }
+  .barra-empate { background: var(--borde); }
+  .barra-visitante { background: var(--ambar); }
+  .datos {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    text-align: center;
+  }
+  .dato-etiqueta {
+    font-size: 11px;
+    color: var(--texto-suave);
+    margin-bottom: 2px;
+  }
+  .dato-valor {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .aviso {
+    font-size: 12px;
+    color: var(--texto-suave);
+    text-align: center;
+    margin-top: 30px;
+    line-height: 1.5;
+  }
+  .vacio {
+    text-align: center;
+    color: var(--texto-suave);
+    padding: 60px 20px;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Predicciones de fútbol</h1>
+  <p id="subtitulo">Cargando partidos...</p>
+</header>
+
+<main id="contenedor">
+  <div class="vacio">Cargando...</div>
+</main>
+
+<script>
+async function cargarDatos() {
+  const contenedor = document.getElementById('contenedor');
+  const subtitulo = document.getElementById('subtitulo');
+
+  try {
+    const respuesta = await fetch('data.json?_=' + Date.now());
+    const datos = await respuesta.json();
+
+    if (!datos.partidos || datos.partidos.length === 0) {
+      subtitulo.textContent = 'Todavía no hay partidos cargados';
+      contenedor.innerHTML = '<div class="vacio">El primer cálculo nocturno todavía no se ha ejecutado. Vuelve a pasarte mañana.</div>';
+      return;
+    }
+
+    subtitulo.textContent = 'Partidos del ' + datos.fecha_partidos;
+
+    const porLiga = {};
+    datos.partidos.forEach(p => {
+      if (!porLiga[p.liga]) porLiga[p.liga] = [];
+      porLiga[p.liga].push(p);
+    });
+
+    contenedor.innerHTML = '';
+    Object.keys(porLiga).forEach(liga => {
+      const titulo = document.createElement('div');
+      titulo.className = 'liga-titulo';
+      titulo.textContent = liga;
+      contenedor.appendChild(titulo);
+
+      porLiga[liga].forEach(p => {
+        contenedor.appendChild(crearTarjeta(p));
+      });
+    });
+
+  } catch (error) {
+    subtitulo.textContent = 'No se pudieron cargar los datos';
+    contenedor.innerHTML = '<div class="vacio">Hubo un problema leyendo data.json.</div>';
+    console.error(error);
+  }
+}
+
+function crearTarjeta(p) {
+  const div = document.createElement('div');
+  div.className = 'partido';
+
+  const hora = new Date(p.fecha_hora).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+  const pLocal = p.probabilidad_local ? parseInt(p.probabilidad_local) : 33;
+  const pEmpate = p.probabilidad_empate ? parseInt(p.probabilidad_empate) : 34;
+  const pVisitante = p.probabilidad_visitante ? parseInt(p.probabilidad_visitante) : 33;
+
+  div.innerHTML = `
+    <div class="partido-cabecera">
+      <div class="equipos">${p.equipo_local} vs ${p.equipo_visitante}</div>
+      <div class="hora">${hora}</div>
+    </div>
+    <div class="barra-probabilidad">
+      <div class="barra-local" style="width:${pLocal}%"></div>
+      <div class="barra-empate" style="width:${pEmpate}%"></div>
+      <div class="barra-visitante" style="width:${pVisitante}%"></div>
+    </div>
+    <div class="datos">
+      <div>
+        <div class="dato-etiqueta">Favorito</div>
+        <div class="dato-valor">${p.prediccion_ganador || '—'}</div>
+      </div>
+      <div>
+        <div class="dato-etiqueta">Goles</div>
+        <div class="dato-valor">${p.goles_consejo || '—'}</div>
+      </div>
+      <div>
+        <div class="dato-etiqueta">Córners est.</div>
+        <div class="dato-valor">${p.corners_estimados ?? '—'}</div>
+      </div>
+    </div>
+  `;
+  return div;
+}
+
+cargarDatos();
+</script>
+
+<main style="max-width:760px;margin:0 auto;padding:0 20px;">
+  <p class="aviso">Las probabilidades de ganador y goles vienen del modelo estadístico de API-Football. La estimación de córners es un cálculo propio basado en la media de los últimos partidos de cada equipo, no una predicción oficial.</p>
+</main>
+
+</body>
+</html>
