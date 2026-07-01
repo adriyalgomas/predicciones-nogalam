@@ -29,9 +29,9 @@ import requests
 # (seccion "Leagues"). "season" es el anyo en que empieza la temporada
 # (ej: la Liga 2025/26 es season=2025).
 LIGAS = [
-    {"id": 140, "season": 2025, "nombre": "La Liga"},
-    {"id": 2, "season": 2025, "nombre": "Champions League"},
-    # {"id": 39, "season": 2025, "nombre": "Premier League"},
+    {"id": 1, "season": 2026, "nombre": "Mundial 2026"},
+    # {"id": 140, "season": 2025, "nombre": "La Liga"},
+    # {"id": 2, "season": 2025, "nombre": "Champions League"},
 ]
 
 # Cuantos partidos como maximo procesamos cada noche. Esto existe para no
