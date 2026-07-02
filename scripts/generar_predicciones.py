@@ -63,6 +63,9 @@ def pedir(endpoint, parametros):
     respuesta = requests.get(f"{BASE_URL}/{endpoint}", headers=HEADERS, params=parametros, timeout=20)
     respuesta.raise_for_status()
     datos = respuesta.json()
+    errores = datos.get("errors")
+    if errores:
+        print(f"Aviso de la API en '{endpoint}': {errores}")
     return datos.get("response", [])
 
 
@@ -81,6 +84,7 @@ def obtener_partidos(fecha):
             "league": liga["id"],
             "season": liga["season"],
         })
+       print(f"{liga['nombre']}: {len(resultado)} partidos encontrados para el {fecha}")
         for partido in resultado:
             partido["_liga_nombre"] = liga["nombre"]
             partidos.append(partido)
